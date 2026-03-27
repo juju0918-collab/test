@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>九九乘法打地鼠 - 二年級數學互動練習</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+
+        body {
+            font-family: 'ZCOOL KuaiLe', 'Microsoft JhengHei', cursive;
+            background-color: #e0f2fe;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hole {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            background: #5d4037;
+            border-radius: 50% 50% 30% 30%;
+            overflow: hidden;
+            box-shadow: inset 0 10px 0 rgba(0,0,0,0.3);
+            margin: 10px auto;
+        }
+
+        .mole {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 80px;
+            background-color: #a1887f;
+            border-radius: 50% 50% 0 0;
+            transition: top 0.3s ease-out;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            font-weight: bold;
+            border: 3px solid #795548;
+            user-select: none;
+        }
+
+        .mole.up {
+            top: 10%;
+        }
+
+        .mole::after {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: 20%;
+            width: 10px;
+            height: 10px;
+            background: #000;
+            border-radius: 50%;
+            box-shadow: 35px 0 0 #000;
+        }
+
+        .mole-text {
+            margin-top: 20px;
+            z-index: 10;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+        }
+
+        .whack-effect {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 0.5s ease-out forwards;
+            font-size: 2rem;
+            color: #ef4444;
+            font-weight: bold;
+            z-index: 50;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        .shake {
+            animation: shake 0.2s ease-in-out 0s 2;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .btn-hover {
+            transition: transform 0.1s;
+        }
+        .btn-hover:active {
+            transform: scale(0.95);
+        }
+
+        .grass {
+            background-color: #4ade80;
+            height: 20px;
+            width: 100%;
+            position: absolute;
+            bottom: 0;
+            border-radius: 0 0 10px 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="game-container bg-white rounded-3xl shadow-2xl p-6 relative">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-4xl md:text-6xl font-bold text-orange-500 mb-6">九九乘法打地鼠</h1>
+            <p class="text-gray-600 mb-8 text-xl">點擊正確答案，挑戰最高分！</p>
+            
+            <div class="mb-8">
+                <p class="font-bold text-lg mb-4 text-green-700 text-left ml-4">選擇練習範圍：</p>
+                <div class="grid grid-cols-4 gap-3" id="table-selector">
+                    <!-- Checkboxes will be inserted here -->
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-12 rounded-full text-2xl shadow-lg btn-hover">
+                開始遊戲
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="bg-yellow-100 px-4 py-2 rounded-xl">
+                    <span class="text-yellow-700 font-bold">分數：</span>
+                    <span id="score" class="text-2xl font-bold text-yellow-800">0</span>
+                </div>
+                <div class="bg-blue-100 px-4 py-2 rounded-xl">
+                    <span class="text-blue-700 font-bold">時間：</span>
+                    <span id="timer" class="text-2xl font-bold text-blue-800">30</span>
+                </div>
+            </div>
+
+            <div class="text-center mb-8">
+                <div class="inline-block bg-orange-100 px-10 py-4 rounded-3xl border-4 border-orange-400">
+                    <p class="text-gray-500 text-sm mb-1">請問...</p>
+                    <p id="question" class="text-5xl md:text-6xl font-bold text-orange-600">2 × 3 = ?</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 md:gap-8 mb-4">
+                <div class="hole"><div class="mole" id="mole-0"></div><div class="grass"></div></div>
+                <div class="hole"><div class="mole" id="mole-1"></div><div class="grass"></div></div>
+                <div class="hole"><div class="mole" id="mole-2"></div><div class="grass"></div></div>
+                <div class="hole"><div class="mole" id="mole-3"></div><div class="grass"></div></div>
+                <div class="hole"><div class="mole" id="mole-4"></div><div class="grass"></div></div>
+                <div class="hole"><div class="mole" id="mole-5"></div><div class="grass"></div></div>
+            </div>
+            
+            <div class="text-center">
+                <button onclick="endGameManually()" class="text-gray-400 hover:text-red-500 underline text-sm">放棄回選單</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-4xl font-bold text-orange-600 mb-4">時間到！</h2>
+            <div class="mb-8">
+                <p class="text-2xl mb-2">你的得分是</p>
+                <p id="final-score" class="text-7xl font-bold text-yellow-500">0</p>
+            </div>
+            <div id="feedback-msg" class="text-xl text-green-600 mb-8 font-bold">太棒了！繼續加油！</div>
+            <button onclick="resetGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-12 rounded-full text-2xl shadow-lg btn-hover">
+                再玩一次
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Message UI -->
+    <div id="msg-box" class="fixed top-10 left-1/2 transform -translate-x-1/2 z-50 bg-red-500 text-white px-6 py-3 rounded-full shadow-lg opacity-0 transition-opacity pointer-events-none">
+        請先選擇要練習的乘法表喔！
+    </div>
+
+    <script>
+        // --- Game State ---
+        let score = 0;
+        let timeRemaining = 30;
+        let gameTimer = null;
+        let moleTimer = null;
+        let currentQuestion = { a: 0, b: 0, answer: 0 };
+        let selectedTables = [];
+        let isGameRunning = false;
+        
+        const moles = Array.from({ length: 6 }, (_, i) => document.getElementById(`mole-${i}`));
+        const scoreEl = document.getElementById('score');
+        const timerEl = document.getElementById('timer');
+        const questionEl = document.getElementById('question');
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const tableSelector = document.getElementById('table-selector');
+
+        // --- Initialization ---
+        function init() {
+            // Generate checkboxes for 2-9 tables
+            for (let i = 2; i <= 9; i++) {
+                const label = document.createElement('label');
+                label.className = "flex items-center justify-center p-3 border-2 border-green-200 rounded-xl cursor-pointer hover:bg-green-50 select-none transition-colors";
+                label.innerHTML = `
+                    <input type="checkbox" class="hidden" value="${i}" onchange="toggleCheckbox(this)">
+                    <span class="text-xl font-bold text-green-700">${i} 乘法</span>
+                `;
+                tableSelector.appendChild(label);
+            }
+
+            moles.forEach((mole, index) => {
+                mole.addEventListener('click', (e) => handleMoleClick(index, e));
+                mole.addEventListener('touchstart', (e) => {
+                    e.preventDefault(); // Prevent double trigger
+                    handleMoleClick(index, e.touches[0]);
+                });
+            });
+        }
+
+        function toggleCheckbox(el) {
+            if (el.checked) {
+                el.parentElement.classList.add('bg-green-500', 'border-green-600', 'text-white');
+                el.parentElement.querySelector('span').classList.replace('text-green-700', 'text-white');
+            } else {
+                el.parentElement.classList.remove('bg-green-500', 'border-green-600', 'text-white');
+                el.parentElement.querySelector('span').classList.replace('text-white', 'text-green-700');
+            }
+        }
+
+        // --- Core Logic ---
+        function showMsg(text) {
+            const box = document.getElementById('msg-box');
+            box.innerText = text;
+            box.style.opacity = '1';
+            setTimeout(() => { box.style.opacity = '0'; }, 2000);
+        }
+
+        function startGame() {
+            const checkboxes = tableSelector.querySelectorAll('input:checked');
+            selectedTables = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            if (selectedTables.length === 0) {
+                showMsg("請先選擇要練習的乘法表喔！");
+                return;
+            }
+
+            score = 0;
+            timeRemaining = 30;
+            isGameRunning = true;
+            scoreEl.innerText = score;
+            timerEl.innerText = timeRemaining;
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            generateNewQuestion();
+            
+            gameTimer = setInterval(() => {
+                timeRemaining--;
+                timerEl.innerText = timeRemaining;
+                if (timeRemaining <= 0) endGame();
+            }, 1000);
+
+            startMoleCycle();
+        }
+
+        function generateNewQuestion() {
+            const a = selectedTables[Math.floor(Math.random() * selectedTables.length)];
+            const b = Math.floor(Math.random() * 9) + 1;
+            currentQuestion = { a, b, answer: a * b };
+            questionEl.innerText = `${a} × ${b} = ?`;
+        }
+
+        function startMoleCycle() {
+            if (!isGameRunning) return;
+
+            // Randomize moles popping up
+            const activeHolesCount = Math.floor(Math.random() * 2) + 2; // 2 or 3 moles at once
+            const indices = [0, 1, 2, 3, 4, 5].sort(() => 0.5 - Math.random());
+            const activeIndices = indices.slice(0, activeHolesCount);
+
+            // One mole must be correct, others incorrect
+            const correctPos = Math.floor(Math.random() * activeHolesCount);
+            
+            activeIndices.forEach((idx, i) => {
+                const mole = moles[idx];
+                let val;
+                if (i === correctPos) {
+                    val = currentQuestion.answer;
+                    mole.dataset.correct = "true";
+                } else {
+                    // Generate a plausible wrong answer (neighboring result)
+                    val = currentQuestion.answer + (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 5) + 1);
+                    if (val < 1) val = currentQuestion.answer + 2;
+                    mole.dataset.correct = "false";
+                }
+                
+                mole.innerHTML = `<span class="mole-text">${val}</span>`;
+                mole.classList.add('up');
+            });
+
+            // Moles stay up for a while
+            setTimeout(() => {
+                activeIndices.forEach(idx => moles[idx].classList.remove('up'));
+                // Cycle next
+                if (isGameRunning) {
+                    setTimeout(startMoleCycle, 500);
+                }
+            }, 1500);
+        }
+
+        function handleMoleClick(index, event) {
+            if (!isGameRunning) return;
+            const mole = moles[index];
+            if (!mole.classList.contains('up')) return;
+
+            if (mole.dataset.correct === "true") {
+                // Correct!
+                score += 10;
+                scoreEl.innerText = score;
+                createEffect(event.clientX, event.clientY, "O");
+                mole.classList.remove('up');
+                generateNewQuestion();
+            } else {
+                // Wrong!
+                score = Math.max(0, score - 5);
+                scoreEl.innerText = score;
+                createEffect(event.clientX, event.clientY, "X");
+                document.querySelector('.game-container').classList.add('shake');
+                setTimeout(() => document.querySelector('.game-container').classList.remove('shake'), 200);
+                mole.classList.remove('up');
+            }
+        }
+
+        function createEffect(x, y, char) {
+            const effect = document.createElement('div');
+            effect.className = 'whack-effect';
+            effect.innerText = char;
+            effect.style.left = `${x}px`;
+            effect.style.top = `${y}px`;
+            effect.style.color = char === "O" ? "#22c55e" : "#ef4444";
+            document.body.appendChild(effect);
+            setTimeout(() => effect.remove(), 500);
+        }
+
+        function endGame() {
+            isGameRunning = false;
+            clearInterval(gameTimer);
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalScoreEl.innerText = score;
+
+            const feedback = document.getElementById('feedback-msg');
+            if (score >= 200) feedback.innerText = "超級乘法王！你太厲害了！";
+            else if (score >= 100) feedback.innerText = "做得好！你是數學小達人！";
+            else if (score >= 50) feedback.innerText = "不錯喔！再接再厲會更強！";
+            else feedback.innerText = "多練習幾次，你一定會進步的！";
+        }
+
+        function endGameManually() {
+            isGameRunning = false;
+            clearInterval(gameTimer);
+            resetGame();
+        }
+
+        function resetGame() {
+            startScreen.classList.remove('hidden');
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            moles.forEach(m => m.classList.remove('up'));
+        }
+
+        init();
+    </script>
+</body>
+</html>
